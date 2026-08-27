@@ -21,7 +21,7 @@ export default defineConfig({
     netlify(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "app-icon.svg", "apple-touch-icon-180x180.png"],
+      includeAssets: ["favicon.ico", "app-icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Kinder Tasks",
         short_name: "Kinder Tasks",
@@ -36,25 +36,25 @@ export default defineConfig({
         categories: ["family", "finance", "productivity"],
         icons: [
           {
-            src: "/icons/pwa-192x192.png",
+            src: "/pwa-192x192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: "/icons/pwa-512x512.png",
+            src: "/pwa-512x512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any"
           },
           {
-            src: "/icons/pwa-maskable-192x192.png",
+            src: "/pwa-maskable-192x192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "maskable"
           },
           {
-            src: "/icons/pwa-maskable-512x512.png",
+            src: "/pwa-maskable-512x512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable"
