@@ -35,6 +35,7 @@ export const tasks = sqliteTable(
     openLimitPeriod: text("open_limit_period"),
     startsAt: timestamp("starts_at"),
     endsAt: timestamp("ends_at"),
+    sortOrder: integer("sort_order").notNull().default(0),
     createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().default(now),
     updatedAt: timestamp("updated_at")
@@ -49,6 +50,7 @@ export const tasks = sqliteTable(
     check("tasks_currency_check", sql`${table.currency} = 'EUR'`),
     uniqueIndex("tasks_id_family_unique").on(table.id, table.familyId),
     index("tasks_family_status_idx").on(table.familyId, table.status),
+    index("tasks_family_status_sort_idx").on(table.familyId, table.status, table.sortOrder),
   ],
 );
 

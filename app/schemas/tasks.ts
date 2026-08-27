@@ -50,6 +50,11 @@ export const completionRequestSchema = z.object({
   assignmentId: z.string().uuid(),
   clientRequestId: z.string().uuid(),
 });
+
+export const reorderTasksSchema = z.object({
+  taskIds: z.array(z.string().uuid()).min(1).max(5000),
+});
+
 export const reviewRequestSchema = z.object({
   requestId: z.string().uuid(),
   decision: z.enum(["approve", "reject"]),

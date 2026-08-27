@@ -207,3 +207,59 @@ describe("task completion and rewards", () => {
     expect(await db.select().from(taskCompletionRequests)).toHaveLength(2);
   });
 });
+
+describe("task ordering", () => {
+  it("persists one family-wide order and rejects incomplete lists", async () => {
+    const firstId = await taskService.createTask({
+      userId,
+      familyId,
+      title: "Primera tarea de orden",
+      type: "one_off",
+      rewardCents: 100,
+      childIds: [childId],
+    });
+    const secondId = await taskService.createTask({
+      userId,
+      familyId,
+      title: "Segunda tarea de orden",
+      type: "one_off",
+      rewardCents: 100,
+      childIds: [childId],
+    });
+    const thirdId = await taskService.createTask({
+      userId,
+      familyId,
+      title: "Tercera tarea de orden",
+      type: "one_off",
+      rewardCents: 100,
+      childIds: [childId],
+    });
+
+    expect(await taskService.reorderTasks(userId, familyId, [thirdId, firstId, secondId])).toEqual([
+      thirdId,
+      firstId,
+      secondId,
+    ]);
+    expect(
+      (await taskService.listFamilyTasks(userId, familyId)).tasks.map((task) => task.id),
+    ).toEqual([thirdId, firstId, secondId]);
+    expect(
+      (await taskService.listChildTasks(childRequest)).tasks.map((task) => task.taskId),
+    ).toEqual([thirdId, firstId, secondId]);
+
+    expect(await taskService.reorderTasks(userId, familyId, [secondId, firstId])).toBeNull();
+    expect(
+      (await taskService.listFamilyTasks(userId, familyId)).tasks.map((task) => task.id),
+    ).toEqual([thirdId, firstId, secondId]);
+
+    const appendedId = await taskService.createTask({
+      userId,
+      familyId,
+      title: "Tarea añadida al final",
+      type: "one_off",
+      rewardCents: 100,
+      childIds: [childId],
+    });
+    expect((await taskService.listFamilyTasks(userId, familyId)).tasks.at(-1)?.id).toBe(appendedId);
+  });
+});

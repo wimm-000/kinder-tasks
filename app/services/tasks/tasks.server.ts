@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, max, ne, notInArray } from "drizzle-orm";
 import { data } from "react-router";
 import { v7 as uuidv7 } from "uuid";
 
@@ -24,10 +24,11 @@ export async function listFamilyTasks(userId: string, familyId: string) {
       type: tasks.type,
       status: tasks.status,
       rewardCents: tasks.rewardCents,
+      sortOrder: tasks.sortOrder,
     })
     .from(tasks)
     .where(and(eq(tasks.familyId, familyId), ne(tasks.status, "archived")))
-    .orderBy(asc(tasks.createdAt));
+    .orderBy(asc(tasks.sortOrder), asc(tasks.createdAt), asc(tasks.id));
   return { context, tasks: rows };
 }
 
@@ -148,6 +149,47 @@ export async function archiveTask(userId: string, familyId: string, taskId: stri
   });
 }
 
+export async function reorderTasks(userId: string, familyId: string, taskIds: string[]) {
+  await requireFamilyParent(userId, familyId);
+
+  return db.transaction(async (tx) => {
+    const currentTasks = await tx
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(and(eq(tasks.familyId, familyId), ne(tasks.status, "archived")));
+    const submittedIds = new Set(taskIds);
+    const currentIds = new Set(currentTasks.map((task) => task.id));
+
+    if (
+      submittedIds.size !== taskIds.length ||
+      submittedIds.size !== currentIds.size ||
+      taskIds.some((taskId) => !currentIds.has(taskId))
+    ) {
+      return null;
+    }
+
+    for (const [sortOrder, taskId] of taskIds.entries()) {
+      await tx
+        .update(tasks)
+        .set({ sortOrder })
+        .where(and(eq(tasks.id, taskId), eq(tasks.familyId, familyId)));
+    }
+
+    await tx.insert(auditLogs).values({
+      id: uuidv7(),
+      familyId,
+      actorType: "user",
+      actorUserId: userId,
+      action: "task.reordered",
+      targetType: "family",
+      targetId: familyId,
+      result: "success",
+    });
+
+    return taskIds;
+  });
+}
+
 export async function createTask(input: {
   userId: string;
   familyId: string;
@@ -178,6 +220,10 @@ export async function createTask(input: {
     throw data("Algún perfil no pertenece a esta familia.", { status: 404 });
   const taskId = uuidv7();
   await db.transaction(async (tx) => {
+    const [lastTask] = await tx
+      .select({ sortOrder: max(tasks.sortOrder) })
+      .from(tasks)
+      .where(eq(tasks.familyId, input.familyId));
     await tx.insert(tasks).values({
       id: taskId,
       familyId: input.familyId,
@@ -191,6 +237,7 @@ export async function createTask(input: {
       recurrenceMonthDay: input.type === "recurring" ? input.recurrenceMonthDay : null,
       openLimitCount: input.type === "open" ? input.openLimitCount : null,
       openLimitPeriod: input.type === "open" ? input.openLimitPeriod : null,
+      sortOrder: (lastTask?.sortOrder ?? -1) + 1,
       createdByUserId: input.userId,
     });
     await tx.insert(taskAssignments).values(
@@ -245,7 +292,8 @@ async function listAvailableTasks(familyId: string, childId: string, now: Date) 
         eq(taskAssignments.status, "active"),
         eq(tasks.status, "active"),
       ),
-    );
+    )
+    .orderBy(asc(tasks.sortOrder), asc(tasks.createdAt), asc(tasks.id));
   const requests = await db
     .select({
       assignmentId: taskCompletionRequests.assignmentId,
