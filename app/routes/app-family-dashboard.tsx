@@ -21,49 +21,43 @@ export default function FamilyDashboard() {
       title={page.family.familyName}
       description={t("family.dashboard.description")}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <Users className="size-7 text-primary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">{t("family.members")}</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/members`}>{t("family.members")}</Link>
-          </Button>
-        </article>
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <ListChecks className="size-7 text-primary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">{t("tasks.title")}</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/tasks`}>{t("tasks.title")}</Link>
-          </Button>
-        </article>
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <ClipboardCheck className="size-7 text-secondary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">{t("tasks.requests.title")}</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/requests`}>{t("tasks.requests.title")}</Link>
-          </Button>
-        </article>
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <Smile className="size-7 text-primary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">{t("children.title")}</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/children`}>{t("children.title")}</Link>
-          </Button>
-        </article>
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <MailPlus className="size-7 text-secondary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">{t("family.invitations")}</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/invitations`}>{t("family.invitations")}</Link>
-          </Button>
-        </article>
-        <article className="rounded-[1.75rem] border bg-card/80 p-7">
-          <Shield className="size-7 text-secondary" />
-          <h2 className="mt-6 font-display text-2xl font-semibold">Privacidad familiar</h2>
-          <Button className="mt-6" variant="outline" asChild>
-            <Link to={`/app/${page.family.familyId}/privacy`}>Gestionar datos</Link>
-          </Button>
-        </article>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/members`}>
+            <Users className="size-5 text-primary" />
+            {t("family.members")}
+          </Link>
+        </Button>
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/tasks`}>
+            <ListChecks className="size-5 text-primary" />
+            {t("tasks.title")}
+          </Link>
+        </Button>
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/requests`}>
+            <ClipboardCheck className="size-5 text-secondary" />
+            {t("tasks.requests.title")}
+          </Link>
+        </Button>
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/children`}>
+            <Smile className="size-5 text-primary" />
+            {t("children.title")}
+          </Link>
+        </Button>
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/invitations`}>
+            <MailPlus className="size-5 text-secondary" />
+            {t("family.invitations")}
+          </Link>
+        </Button>
+        <Button className="justify-start" variant="outline" asChild>
+          <Link to={`/app/${page.family.familyId}/privacy`}>
+            <Shield className="size-5 text-secondary" />
+            Privacidad familiar
+          </Link>
+        </Button>
       </div>
     </AppPage>
   );
