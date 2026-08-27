@@ -15,9 +15,11 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
+import type { Route } from "./+types/home";
 import { BrandMark } from "~/components/brand/brand-mark";
 import { NetworkStatus } from "~/components/feedback/network-status";
 import { Button } from "~/components/ui/button";
+import { redirectAuthenticatedAdult } from "~/lib/auth/session.server";
 import { t, type MessageKey } from "~/lib/i18n";
 
 const trustMessageKeys = [
@@ -31,6 +33,11 @@ export function meta() {
     { title: `${t("app.name")} | ${t("app.tagline")}` },
     { name: "description", content: t("home.description") },
   ];
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  await redirectAuthenticatedAdult(request);
+  return null;
 }
 
 export default function Home() {

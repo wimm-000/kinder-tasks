@@ -17,6 +17,9 @@ test("protects the adult area and signs in a verified parent", async ({ page }) 
 
   await expect(page).toHaveURL(/\/app\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "Familia Robles" })).toBeVisible();
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/app\/[0-9a-f-]+$/);
 });
 
 test("validates registration without sending invalid data", async ({ page }) => {
