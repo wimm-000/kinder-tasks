@@ -1,4 +1,6 @@
-import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import { Delete } from "lucide-react";
+import { useState } from "react";
+import { Form, Link, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 
 import type { Route } from "./+types/kids-unlock";
 import { ProfileAvatar } from "~/components/children/profile-avatar";
@@ -37,31 +39,68 @@ export default function KidsUnlock() {
   const page = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   return (
-    <KidsPage title={t("kids.unlock.title")} description={t("kids.unlock.description")}>
-      <div className="max-w-md rounded-[2rem] border bg-card/90 p-7 shadow-sm">
-        <div className="flex items-center gap-4">
+    <KidsPage compact title={`¡Hola, ${page.profile.alias}!`} description={t("kids.unlock.title")}>
+      <div className="mx-auto max-w-sm rounded-[2rem] border bg-card/90 p-5 shadow-sm">
+        <div className="flex justify-center">
           <ProfileAvatar avatar={page.profile.avatarKey} color={page.profile.profileColor} />
-          <span className="font-display text-2xl font-semibold">{page.profile.alias}</span>
         </div>
-        <Form className="mt-7 space-y-5" method="post">
-          <TextField
-            name="pin"
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            label={t("children.pin")}
-            required
-          />
-          <FormMessage message={result?.error} />
-          <Button className="w-full" type="submit">
-            {t("kids.unlock.submit")}
-          </Button>
-        </Form>
+        <PinForm key={page.profile.id} error={result?.error} />
         <Button className="mt-3 w-full" variant="ghost" asChild>
-          <Link to="/kids">Volver</Link>
+          <Link to="/kids?choose=1">Volver a los perfiles</Link>
         </Button>
       </div>
     </KidsPage>
+  );
+}
+
+function PinForm({ error }: { error?: string }) {
+  const [pin, setPin] = useState("");
+  const navigation = useNavigation();
+  return (
+    <Form className="mt-3 space-y-3" method="post" onSubmit={() => setPin("")}>
+      <TextField
+        name="pin"
+        type="password"
+        inputMode="none"
+        className="text-center text-2xl tracking-widest"
+        value={pin}
+        onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
+        minLength={4}
+        maxLength={6}
+        pattern="[0-9]*"
+        autoComplete="off"
+        label={t("children.pin")}
+        required
+      />
+      <FormMessage message={error} />
+      <div className="grid grid-cols-3 gap-2">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((digit) => (
+          <Button
+            key={digit}
+            type="button"
+            variant="outline"
+            className={`text-xl ${digit === 0 ? "col-start-2" : ""}`}
+            onClick={() => setPin((current) => (current + digit).slice(0, 6))}
+          >
+            {digit}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Borrar última cifra"
+          onClick={() => setPin((current) => current.slice(0, -1))}
+        >
+          <Delete aria-hidden />
+        </Button>
+      </div>
+      <Button
+        className="w-full"
+        type="submit"
+        disabled={pin.length < 4 || navigation.state !== "idle"}
+      >
+        {t("kids.unlock.submit")}
+      </Button>
+    </Form>
   );
 }

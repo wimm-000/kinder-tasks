@@ -39,6 +39,8 @@ test("submits and approves a task reward exactly once", async ({ page }, testInf
 
   await page.goto(familyUrl);
   await page.getByRole("link", { name: "Perfiles infantiles" }).click();
+  await page.getByRole("link", { name: "Configurar modo infantil" }).click();
+  await page.getByRole("link", { name: /En este dispositivo/ }).click();
   await page.getByLabel("Nombre del dispositivo").fill(`Tareas ${testInfo.project.name}`);
   await page.getByRole("button", { name: "Activar el modo infantil aquí" }).click();
   await expect(page).toHaveURL(/\/kids$/);
