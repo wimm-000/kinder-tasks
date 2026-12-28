@@ -48,6 +48,9 @@ export default function KidsUnlock() {
         <Button className="mt-3 w-full" variant="ghost" asChild>
           <Link to="/kids?choose=1">Volver a los perfiles</Link>
         </Button>
+        <Button className="w-full" variant="ghost" asChild>
+          <Link to="/login">{t("kids.adultLogin")}</Link>
+        </Button>
       </div>
     </KidsPage>
   );

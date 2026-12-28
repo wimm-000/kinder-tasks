@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Smile, UserRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLoaderData, useNavigate } from "react-router";
@@ -68,9 +68,24 @@ export default function Login() {
         </p>
       }
     >
+      <nav className="mb-6 grid grid-cols-2 gap-3" aria-label={t("auth.login.title")}>
+        <Button asChild size="lg">
+          <a href="#adult-email" aria-current="page">
+            <UserRound aria-hidden className="size-5" />
+            {t("auth.login.adult")}
+          </a>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link to="/kids">
+            <Smile aria-hidden className="size-5" />
+            {t("auth.login.child")}
+          </Link>
+        </Button>
+      </nav>
       <form className="space-y-5" noValidate onSubmit={onSubmit}>
         <FormMessage message={requestError} />
         <TextField
+          id="adult-email"
           autoComplete="email"
           inputMode="email"
           type="email"
