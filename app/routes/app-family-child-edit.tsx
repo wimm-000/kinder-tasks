@@ -6,7 +6,7 @@ import { FormMessage } from "~/components/feedback/form-message";
 import { AppPage } from "~/components/layout/app-page";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/text-field";
-import { CHILD_AVATARS, CHILD_COLORS } from "~/features/children/profile-options";
+import { CHILD_AVATARS, CHILD_COLORS, avatarLabels } from "~/features/children/profile-options";
 import { requireAdultSession } from "~/lib/auth/session.server";
 import { t } from "~/lib/i18n";
 import { requireSameOrigin } from "~/lib/security/origin.server";
@@ -59,7 +59,9 @@ export default function EditChild() {
             defaultValue={page.child.avatarKey}
           >
             {CHILD_AVATARS.map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {avatarLabels[v]}
+              </option>
             ))}
           </select>
         </label>
@@ -71,7 +73,18 @@ export default function EditChild() {
             defaultValue={page.child.profileColor}
           >
             {CHILD_COLORS.map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {
+                  {
+                    teal: "Turquesa",
+                    coral: "Coral",
+                    yellow: "Amarillo",
+                    blue: "Azul",
+                    violet: "Violeta",
+                    green: "Verde",
+                  }[v]
+                }
+              </option>
             ))}
           </select>
         </label>

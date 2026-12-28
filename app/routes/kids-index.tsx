@@ -9,15 +9,23 @@ import { getChildContext, listAuthorizedProfiles } from "~/services/children/chi
 
 export async function loader({ request }: Route.LoaderArgs) {
   if (await getChildContext(request)) throw redirect("/kids/home");
-  return { authorized: await listAuthorizedProfiles(request) };
+  const authorized = await listAuthorizedProfiles(request);
+  if (authorized?.profiles.length === 1 && !new URL(request.url).searchParams.has("choose")) {
+    throw redirect(`/kids/unlock/${authorized.profiles[0].id}`);
+  }
+  return { authorized };
 }
 export default function KidsIndex() {
   const page = useLoaderData<typeof loader>();
-  if (!page.authorized)
+  if (!page.authorized?.profiles.length)
     return (
       <KidsPage
-        title={t("kids.unauthorized.title")}
-        description={t("kids.unauthorized.description")}
+        title={page.authorized ? "No hay perfiles activos" : t("kids.unauthorized.title")}
+        description={
+          page.authorized
+            ? "Pide a un adulto que cree o active tu perfil."
+            : t("kids.unauthorized.description")
+        }
       >
         <Button asChild>
           <Link to="/login">{t("kids.adultLogin")}</Link>

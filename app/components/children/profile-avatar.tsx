@@ -1,8 +1,6 @@
-import { Bird, Cat, Heart, Rabbit, Sparkles, Star } from "lucide-react";
-
 import { cn } from "~/lib/utils";
 
-const icons = { bear: Heart, cat: Cat, fox: Sparkles, owl: Bird, rabbit: Rabbit, star: Star };
+const icons = { bear: "🐻", cat: "🐱", fox: "🦊", owl: "🦉", rabbit: "🐰", star: "⭐" };
 const colors = {
   teal: "bg-primary/15 text-primary",
   coral: "bg-secondary/15 text-secondary",
@@ -21,7 +19,7 @@ export function ProfileAvatar({
   color: string;
   className?: string;
 }) {
-  const Icon = icons[avatar as keyof typeof icons] ?? Star;
+  const icon = icons[avatar as keyof typeof icons] ?? icons.star;
   return (
     <span
       className={cn(
@@ -30,7 +28,9 @@ export function ProfileAvatar({
         className,
       )}
     >
-      <Icon className="size-7" aria-hidden="true" />
+      <span className="text-3xl" aria-hidden="true">
+        {icon}
+      </span>
     </span>
   );
 }

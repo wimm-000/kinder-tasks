@@ -21,6 +21,12 @@ test("hands the browser to a child without retaining adult access", async ({ pag
   await page.getByRole("link", { name: /Leo/ }).click();
   await page.getByRole("link", { name: "Volver a perfiles infantiles" }).click();
 
+  await page.getByRole("link", { name: "Configurar modo infantil" }).click();
+  await page.getByRole("link", { name: /En otro dispositivo/ }).click();
+  await expect(page.getByRole("button", { name: "Copiar enlace" })).toBeVisible();
+  await expect(page.locator("a[href$='?setup=here']")).toHaveCount(1);
+  await page.getByRole("link", { name: "Cambiar de dispositivo" }).click();
+  await page.getByRole("link", { name: /En este dispositivo/ }).click();
   await page.getByLabel("Nombre del dispositivo").fill("Navegador E2E");
   await page.getByRole("button", { name: "Activar el modo infantil aquí" }).click();
   await expect(page).toHaveURL(/\/kids$/);
@@ -30,7 +36,9 @@ test("hands the browser to a child without retaining adult access", async ({ pag
   await expect(page).toHaveURL(/\/login\?redirectTo=/);
   await page.goto("/kids");
   await page.getByRole("link", { name: /Leo/ }).click();
-  await page.getByLabel("PIN").fill("2468");
+  for (const digit of "2468") {
+    await page.getByRole("button", { name: digit, exact: true }).click();
+  }
   await page.getByRole("button", { name: "Entrar en mi perfil" }).click();
   await expect(page).toHaveURL(/\/kids\/home$/);
   await expect(page.getByRole("heading", { name: /Leo, tu espacio está listo/i })).toBeVisible();

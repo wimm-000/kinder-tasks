@@ -1,12 +1,12 @@
 import { ArrowLeft } from "lucide-react";
-import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import { Form, Link, redirect, useActionData, useLoaderData, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/app-family-children";
+import { DeviceSetup } from "~/components/children/device-setup";
 import { ProfileAvatar } from "~/components/children/profile-avatar";
 import { FormMessage } from "~/components/feedback/form-message";
 import { AppPage } from "~/components/layout/app-page";
 import { Button } from "~/components/ui/button";
-import { TextField } from "~/components/ui/text-field";
 import { auth } from "~/lib/auth/auth.server";
 import { childDeviceCookie } from "~/lib/auth/child-session.server";
 import { requireAdultSession } from "~/lib/auth/session.server";
@@ -36,6 +36,10 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   const parsed = authorizeDeviceSchema.safeParse(form);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  const { children } = await listChildren(session.auth.user.id, params.familyId);
+  if (!children.some((child) => child.status === "active")) {
+    return { error: "Crea o reactiva un perfil antes de activar el modo infantil." };
+  }
   const token = await authorizeChildDevice(session.auth.user.id, params.familyId, parsed.data.name);
   const signOut = await auth.api.signOut({ headers: request.headers, asResponse: true });
   const headers = new Headers();
@@ -46,6 +50,21 @@ export async function action({ request, params }: Route.ActionArgs) {
 export default function Children() {
   const page = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const [query] = useSearchParams();
+  const step = query.get("setup");
+  const active = page.children.filter((child) => child.status === "active");
+  const created = active.find((child) => child.id === query.get("created"));
+  if (active.length && (step === "choose" || step === "here" || step === "away")) {
+    return (
+      <DeviceSetup
+        step={step}
+        adult={page.name}
+        familyId={page.context.familyId}
+        created={created}
+        error={result?.error}
+      />
+    );
+  }
   return (
     <AppPage name={page.name} title={t("children.title")} description={t("children.description")}>
       <div className="flex flex-wrap gap-3">
@@ -58,7 +77,19 @@ export default function Children() {
         <Button asChild>
           <Link to={`/app/${page.context.familyId}/children/new`}>{t("children.create")}</Link>
         </Button>
+        {active.length > 0 && (
+          <Button asChild variant="outline">
+            <Link to="?setup=choose">Configurar modo infantil</Link>
+          </Button>
+        )}
       </div>
+      {active.length === 0 && page.children.length > 0 && (
+        <p className="mt-4">Crea o reactiva un perfil para configurar el modo infantil.</p>
+      )}
+      <FormMessage
+        message={result?.error ?? result?.success}
+        variant={result?.error ? "error" : "success"}
+      />
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {page.children.map((child) => (
           <Link
@@ -79,55 +110,39 @@ export default function Children() {
       {!page.children.length ? (
         <p className="mt-6 rounded-3xl border bg-card p-6">{t("children.empty")}</p>
       ) : null}
-      <section className="mt-10 rounded-[1.75rem] border bg-card/80 p-7">
-        <h2 className="font-display text-2xl font-semibold">{t("children.devices")}</h2>
-        <p className="mt-2 text-muted-foreground">{t("children.authorizeWarning")}</p>
-        <Form className="mt-6 max-w-lg" method="post">
-          <TextField
-            name="name"
-            label={t("children.deviceName")}
-            hint={t("children.deviceHint")}
-            required
-          />
-          <div className="mt-4">
-            <FormMessage
-              message={result?.error ?? result?.success}
-              variant={result?.error ? "error" : "success"}
-            />
+      {page.devices.length > 0 && (
+        <section className="mt-10 rounded-[1.75rem] border bg-card/80 p-7">
+          <h2 className="font-display text-2xl font-semibold">{t("children.devices")}</h2>
+          <div className="mt-6 space-y-2">
+            {page.devices.map((device) => (
+              <div
+                className="flex items-center justify-between gap-3 rounded-2xl bg-muted p-4"
+                key={device.id}
+              >
+                <span className="font-bold">
+                  {device.name ?? "Dispositivo"}
+                  {device.offlineEnabled ? (
+                    <span className="mt-1 block text-xs text-primary">
+                      {t("offline.deviceEnabled")}
+                    </span>
+                  ) : null}
+                </span>
+                {!device.revokedAt ? (
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="revoke" />
+                    <input type="hidden" name="deviceId" value={device.id} />
+                    <Button type="submit" variant="ghost">
+                      {t("children.revokeDevice")}
+                    </Button>
+                  </Form>
+                ) : (
+                  <span className="text-sm text-muted-foreground">Revocado</span>
+                )}
+              </div>
+            ))}
           </div>
-          <Button className="mt-5" type="submit">
-            {t("children.authorizeDevice")}
-          </Button>
-        </Form>
-        <div className="mt-6 space-y-2">
-          {page.devices.map((device) => (
-            <div
-              className="flex items-center justify-between gap-3 rounded-2xl bg-muted p-4"
-              key={device.id}
-            >
-              <span className="font-bold">
-                {device.name ?? "Dispositivo"}
-                {device.offlineEnabled ? (
-                  <span className="mt-1 block text-xs text-primary">
-                    {t("offline.deviceEnabled")}
-                  </span>
-                ) : null}
-              </span>
-              {!device.revokedAt ? (
-                <Form method="post">
-                  <input type="hidden" name="intent" value="revoke" />
-                  <input type="hidden" name="deviceId" value={device.id} />
-                  <Button type="submit" variant="ghost">
-                    {t("children.revokeDevice")}
-                  </Button>
-                </Form>
-              ) : (
-                <span className="text-sm text-muted-foreground">Revocado</span>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
     </AppPage>
   );
 }
