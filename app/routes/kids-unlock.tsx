@@ -8,23 +8,31 @@ import { FormMessage } from "~/components/feedback/form-message";
 import { KidsPage } from "~/components/layout/kids-page";
 import { Button } from "~/components/ui/button";
 import { TextField } from "~/components/ui/text-field";
+import { redirectAuthenticatedAdult } from "~/lib/auth/session.server";
 import { t } from "~/lib/i18n";
 import { requireSameOrigin } from "~/lib/security/origin.server";
 import { unlockChildSchema } from "~/schemas/children";
 import { getAuthorizedProfile, unlockChild } from "~/services/children/child-auth.server";
+import { clearSetup } from "~/services/children/first-access.server";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
+  await redirectAuthenticatedAdult(request);
   const profile = await getAuthorizedProfile(request, params.profileRef);
   if (!profile) throw redirect("/kids");
   return { profile };
 }
 export async function action({ request, params }: Route.ActionArgs) {
   requireSameOrigin(request);
+  await redirectAuthenticatedAdult(request);
   const parsed = unlockChildSchema.safeParse(Object.fromEntries(await request.formData()));
   if (!parsed.success) return { error: t("kids.unlock.error") };
   try {
     const cookies = await unlockChild(request, params.profileRef, parsed.data.pin);
     const headers = new Headers();
+    if (cookies.deviceCookie) {
+      headers.append("set-cookie", cookies.deviceCookie);
+      headers.append("set-cookie", await clearSetup());
+    }
     headers.append("set-cookie", cookies.sessionCookie);
     headers.append("set-cookie", cookies.csrfCookie);
     throw redirect("/kids/home", { headers });
@@ -48,9 +56,17 @@ export default function KidsUnlock() {
         <Button className="mt-3 w-full" variant="ghost" asChild>
           <Link to="/kids?choose=1">Volver a los perfiles</Link>
         </Button>
-        <Button className="w-full" variant="ghost" asChild>
-          <Link to="/login">{t("kids.adultLogin")}</Link>
-        </Button>
+        {"familyName" in page.profile ? (
+          <Form method="post" action="/kids">
+            <Button className="w-full" variant="ghost" name="intent" value="cancel">
+              Cancelar configuración
+            </Button>
+          </Form>
+        ) : (
+          <Button className="w-full" variant="ghost" asChild>
+            <Link to="/login">{t("kids.adultLogin")}</Link>
+          </Button>
+        )}
       </div>
     </KidsPage>
   );

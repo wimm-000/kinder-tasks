@@ -161,7 +161,7 @@ export const es = {
   "kids.selector.description": "Elige tu perfil y escribe tu PIN en el siguiente paso.",
   "kids.unauthorized.title": "Pide ayuda a un adulto",
   "kids.unauthorized.description":
-    "Para usar tu PIN aquí, un adulto debe entrar en su familia, abrir «Perfiles infantiles» y elegir «Configurar modo infantil».",
+    "La primera vez, un adulto de tu familia debe confirmar su cuenta. Después podrás entrar con tu PIN.",
   "kids.adultLogin": "Acceso para adultos",
   "kids.unlock.title": "Introduce tu PIN",
   "kids.unlock.description": "Solo tú debes conocer estas cifras.",
