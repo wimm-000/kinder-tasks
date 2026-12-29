@@ -46,6 +46,9 @@ export default function KidsIndex() {
           </Link>
         ))}
       </div>
+      <Button className="mt-5" variant="ghost" asChild>
+        <Link to="/login">{t("kids.adultLogin")}</Link>
+      </Button>
     </KidsPage>
   );
 }

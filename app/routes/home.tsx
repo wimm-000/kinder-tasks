@@ -50,7 +50,9 @@ export default function Home() {
           aria-label={t("app.name")}
         >
           <BrandMark />
-          <span className="font-display text-xl font-bold tracking-tight">{t("app.name")}</span>
+          <span className="hidden font-display text-xl font-bold tracking-tight sm:inline">
+            {t("app.name")}
+          </span>
         </Link>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("nav.mainLabel")}>
           <Button variant="ghost" asChild>
@@ -61,7 +63,7 @@ export default function Home() {
           </Button>
         </nav>
         <div className="flex items-center gap-2">
-          <Button className="hidden sm:inline-flex" variant="ghost" asChild>
+          <Button size="sm" variant="ghost" asChild>
             <Link to="/login">{t("nav.login")}</Link>
           </Button>
           <Button size="sm" asChild>

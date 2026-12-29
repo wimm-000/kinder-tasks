@@ -12,6 +12,16 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "Familia Robles" })).toBeVisible();
 }
 
+test("requires adult setup before accepting child PINs on a new browser", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Niño", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Pide ayuda a un adulto" })).toBeVisible();
+  await expect(page.locator("input[name=pin]")).toHaveCount(0);
+  await page.getByRole("link", { name: "Acceso para adultos" }).click();
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+});
+
 test("hands the browser to a child without retaining adult access", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Perfiles infantiles" }).click();
@@ -34,7 +44,7 @@ test("hands the browser to a child without retaining adult access", async ({ pag
 
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login\?redirectTo=/);
-  await page.goto("/kids");
+  await page.getByRole("link", { name: "Niño", exact: true }).click();
   await page.getByRole("link", { name: /Leo/ }).click();
   for (const digit of "2468") {
     await page.getByRole("button", { name: digit, exact: true }).click();
