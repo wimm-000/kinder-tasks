@@ -190,22 +190,29 @@ export async function resetChildPin(
 
 export async function authorizeChildDevice(userId: string, familyId: string, name: string) {
   await requireFamilyParent(userId, familyId);
+  return db.transaction(async (tx) => (await insertChildDevice(tx, userId, familyId, name)).token);
+}
+
+export async function insertChildDevice(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  userId: string,
+  familyId: string,
+  name: string,
+) {
   const token = createSecret();
   const id = uuidv7();
-  await db.transaction(async (tx) => {
-    await tx.insert(childDeviceAuthorizations).values({
-      id,
-      familyId,
-      tokenHash: hashSecret(token),
-      name,
-      expiresAt: new Date(Date.now() + DEVICE_LIFETIME),
-      authorizedByUserId: userId,
-    });
-    await tx
-      .insert(auditLogs)
-      .values(audit(userId, familyId, "child_device.authorized", "child_device", id));
+  await tx.insert(childDeviceAuthorizations).values({
+    id,
+    familyId,
+    tokenHash: hashSecret(token),
+    name,
+    expiresAt: new Date(Date.now() + DEVICE_LIFETIME),
+    authorizedByUserId: userId,
   });
-  return token;
+  await tx
+    .insert(auditLogs)
+    .values(audit(userId, familyId, "child_device.authorized", "child_device", id));
+  return { id, token };
 }
 
 export async function revokeChildDevice(userId: string, familyId: string, deviceId: string) {

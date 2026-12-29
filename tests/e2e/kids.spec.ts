@@ -18,8 +18,34 @@ test("requires adult setup before accepting child PINs on a new browser", async 
   await page.getByRole("link", { name: "Niño", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pide ayuda a un adulto" })).toBeVisible();
   await expect(page.locator("input[name=pin]")).toHaveCount(0);
+  await expect(page.getByLabel("Correo del adulto")).toBeVisible();
+  await expect(page.getByLabel("Contraseña del adulto")).toBeVisible();
   await page.getByRole("link", { name: "Acceso para adultos" }).click();
   await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+});
+
+test("first access authorizes a family only after a correct PIN and never opens adult access", async ({
+  page,
+}) => {
+  await page.context().clearCookies();
+  await page.context().setExtraHTTPHeaders({
+    "x-nf-client-connection-ip": `203.0.${Math.floor(Math.random() * 250) + 1}.41`,
+  });
+  await page.goto("/kids");
+  await page.getByLabel("Correo del adulto").fill("paula.robles@example.test");
+  await page.getByLabel("Contraseña del adulto").fill("FamiliaRobles2026!");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("link", { name: /Leo/ }).click();
+  const cookies = async () => (await page.context().cookies()).map((c) => c.name);
+  expect(await cookies()).toContain("kt_child_setup");
+  expect(await cookies()).not.toContain("kt_child_device");
+  await page.getByLabel("PIN", { exact: true }).fill("2468");
+  await page.getByRole("button", { name: "Entrar en mi perfil" }).click();
+  await expect(page).toHaveURL(/\/kids\/home$/);
+  expect(await cookies()).not.toContain("kt_child_setup");
+  expect(await cookies()).toContain("kt_child_device");
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/login\?redirectTo=/);
 });
 
 test("hands the browser to a child without retaining adult access", async ({ page }) => {

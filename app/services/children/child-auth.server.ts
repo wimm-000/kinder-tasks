@@ -24,6 +24,8 @@ import {
   rateLimitBuckets,
 } from "~/lib/db/schema";
 import { getServerEnv } from "~/lib/env.server";
+import { insertChildDevice } from "./children.server";
+import { consumeSetup, getSetup } from "./first-access.server";
 
 const SESSION_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 const GENERIC_ERROR = "No hemos podido desbloquear este perfil.";
@@ -74,7 +76,7 @@ export async function listAuthorizedProfiles(request: Request) {
 }
 
 export async function getAuthorizedProfile(request: Request, childId: string) {
-  const authorized = await listAuthorizedProfiles(request);
+  const authorized = (await listAuthorizedProfiles(request)) ?? (await getSetup(request));
   if (!authorized) return null;
   return authorized.profiles.find((profile) => profile.id === childId) ?? null;
 }
@@ -129,9 +131,13 @@ async function recordRateFailure(request: Request, deviceId: string) {
 }
 
 export async function unlockChild(request: Request, childId: string, pin: string) {
-  const device = await getDevice(request);
-  if (!device) throw data(GENERIC_ERROR, { status: 403 });
-  await checkRateLimit(request, device.id);
+  const existing = await getDevice(request);
+  const setup = existing ? null : await getSetup(request);
+  const profile = setup?.profiles.find((p) => p.id === childId);
+  const familyId = existing?.familyId ?? profile?.familyId;
+  if (!familyId) throw data(GENERIC_ERROR, { status: 403 });
+  const rateId = existing?.id ?? `setup:${setup?.userId}`;
+  await checkRateLimit(request, rateId);
   const [entry] = await db
     .select({
       childId: childProfiles.id,
@@ -150,7 +156,7 @@ export async function unlockChild(request: Request, childId: string, pin: string
     .where(
       and(
         eq(childProfiles.id, childId),
-        eq(childProfiles.familyId, device.familyId),
+        eq(childProfiles.familyId, familyId),
         eq(childProfiles.status, "active"),
       ),
     )
@@ -167,14 +173,12 @@ export async function unlockChild(request: Request, childId: string, pin: string
         lastFailedAt: new Date(),
         lockedUntil: lock ? new Date(Date.now() + lock) : null,
       })
-      .where(
-        and(eq(childCredentials.childId, childId), eq(childCredentials.familyId, device.familyId)),
-      );
-    await recordRateFailure(request, device.id);
+      .where(and(eq(childCredentials.childId, childId), eq(childCredentials.familyId, familyId)));
+    await recordRateFailure(request, rateId);
     if (lock) {
       await db.insert(auditLogs).values({
         id: uuidv7(),
-        familyId: device.familyId,
+        familyId,
         actorType: "child",
         actorChildId: childId,
         action: "child.pin_locked",
@@ -191,16 +195,32 @@ export async function unlockChild(request: Request, childId: string, pin: string
   const token = createSecret();
   const csrf = createSecret();
   const sessionId = uuidv7();
-  await db.transaction(async (tx) => {
+  const deviceToken = await db.transaction(async (tx) => {
+    let deviceId = existing?.id;
+    let newToken: string | undefined;
+    if (setup && profile) {
+      // Consume the short-lived sign-in once, in the same transaction as the handoff.
+      const consumed = await consumeSetup(tx, setup, familyId, childId, entry.pinHash);
+      if (!consumed) throw data(GENERIC_ERROR, { status: 403 });
+      const created = await insertChildDevice(
+        tx,
+        setup.userId,
+        familyId,
+        `Dispositivo de ${profile.alias}`,
+      );
+      deviceId = created.id;
+      newToken = created.token;
+    }
+    if (!deviceId) throw data(GENERIC_ERROR, { status: 403 });
     await tx
       .update(childCredentials)
       .set({ failedAttempts: 0, lastFailedAt: null, lockedUntil: null })
       .where(eq(childCredentials.childId, childId));
     await tx.insert(childSessions).values({
       id: sessionId,
-      familyId: device.familyId,
+      familyId,
       childId,
-      deviceAuthorizationId: device.id,
+      deviceAuthorizationId: deviceId,
       tokenHash: hashSecret(token),
       csrfSecretHash: hashSecret(csrf),
       expiresAt: new Date(Date.now() + SESSION_LIFETIME),
@@ -208,7 +228,7 @@ export async function unlockChild(request: Request, childId: string, pin: string
     });
     await tx.insert(auditLogs).values({
       id: uuidv7(),
-      familyId: device.familyId,
+      familyId,
       actorType: "child",
       actorChildId: childId,
       action: "child.session_created",
@@ -219,9 +239,11 @@ export async function unlockChild(request: Request, childId: string, pin: string
     await tx
       .update(childDeviceAuthorizations)
       .set({ lastUsedAt: new Date() })
-      .where(eq(childDeviceAuthorizations.id, device.id));
+      .where(eq(childDeviceAuthorizations.id, deviceId));
+    return newToken;
   });
   return {
+    deviceCookie: deviceToken ? await childDeviceCookie.serialize(deviceToken) : undefined,
     sessionCookie: await childSessionCookie.serialize(token),
     csrfCookie: await childCsrfCookie.serialize(csrf),
   };
